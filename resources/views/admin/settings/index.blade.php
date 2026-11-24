@@ -221,4 +221,6 @@
         </div>
     </form>
 </div>
+
+@include('admin.partials.setting-change-logs', ['changeLogs' => $changeLogs ?? collect()])
 @endsection
