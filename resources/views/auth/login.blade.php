@@ -97,6 +97,34 @@
         font-size: 13px;
         color: #dc2626;
     }
+    .password-wrap {
+        position: relative;
+        width: 100%;
+    }
+    .password-wrap .form-input {
+        padding-right: 44px;
+    }
+    .pw-toggle {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #6b7280;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s, color 0.15s;
+    }
+    .pw-toggle:hover {
+        background: #f3f4f6;
+        color: #4f46e5;
+    }
     .remember-row {
         display: flex;
         align-items: center;
@@ -255,12 +283,17 @@
                 <label for="password" class="form-label">
                     <i class="fas fa-lock" style="margin-right:8px; color:#6366f1;"></i>Password
                 </label>
-                <input type="password" 
-                       class="form-input @error('password') error @enderror" 
-                       id="password" 
-                       name="password" 
-                       required
-                       placeholder="Masukkan Password">
+                <div class="password-wrap">
+                    <input type="password" 
+                           class="form-input @error('password') error @enderror" 
+                           id="password" 
+                           name="password" 
+                           required
+                           placeholder="Masukkan Password">
+                    <button type="button" class="pw-toggle" id="pwToggle" aria-label="Tampilkan password" aria-pressed="false">
+                        <i class="fas fa-eye" id="pwToggleIcon"></i>
+                    </button>
+                </div>
                 @error('password')
                     <p class="error-text">{{ $message }}</p>
                 @enderror
@@ -293,4 +326,21 @@
 </div>
 
 @include('partials.login-csrf')
+
+<script>
+    (function () {
+        var input = document.getElementById('password');
+        var btn = document.getElementById('pwToggle');
+        var icon = document.getElementById('pwToggleIcon');
+        if (!input || !btn || !icon) return;
+        btn.addEventListener('click', function () {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+            icon.classList.toggle('fa-eye', !show);
+            icon.classList.toggle('fa-eye-slash', show);
+        });
+    })();
+</script>
 @endsection

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#667eea">
+    <meta name="theme-color" content="#f9fafb">
     <title>Admin Login - Absensi ICT</title>
     
     <!-- PWA Meta Tags -->
@@ -37,7 +37,7 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             min-height: 100vh;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f9fafb;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -51,8 +51,9 @@
         
         .login-card {
             background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border-radius: 16px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
             padding: 50px 40px;
         }
         
@@ -120,6 +121,37 @@
         .form-input:focus {
             border-color: #667eea;
             box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .password-wrap {
+            position: relative;
+        }
+
+        .password-wrap .form-input {
+            padding-right: 52px;
+        }
+
+        .pw-toggle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #6b7280;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .pw-toggle:hover {
+            background: #f3f4f6;
+            color: #4f46e5;
         }
         
         .form-checkbox {
@@ -278,12 +310,17 @@
                     <label for="password" class="form-label">
                         <i class="fas fa-lock"></i>Password
                     </label>
-                    <input type="password" 
-                           class="form-input" 
-                           id="password" 
-                           name="password" 
-                           required
-                           placeholder="Masukkan password">
+                    <div class="password-wrap">
+                        <input type="password" 
+                               class="form-input" 
+                               id="password" 
+                               name="password" 
+                               required
+                               placeholder="Masukkan password">
+                        <button type="button" class="pw-toggle" id="pwToggle" aria-label="Tampilkan password" aria-pressed="false">
+                            <i class="fas fa-eye" id="pwToggleIcon"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="form-checkbox">
@@ -315,6 +352,21 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <script>
+        (function () {
+            var input = document.getElementById('password');
+            var btn = document.getElementById('pwToggle');
+            var icon = document.getElementById('pwToggleIcon');
+            if (!input || !btn || !icon) return;
+            btn.addEventListener('click', function () {
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+                icon.classList.toggle('fa-eye', !show);
+                icon.classList.toggle('fa-eye-slash', show);
+            });
+        })();
+
         @if(session('success'))
             Swal.fire({
                 icon: 'success',
