@@ -1623,18 +1623,9 @@
                     <i class="fas fa-map-marker-alt" style="color: #10b981; margin-right: 0.5rem;"></i>
                     ${locationName || 'Lokasi tidak tersedia'}
                 </div>
-                <div style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">
+                <div style="font-size: 0.75rem; color: #6b7280;">
                     <i class="fas fa-info-circle" style="margin-right: 0.25rem;"></i>
                     Koordinat: ${lat.toFixed(7)}, ${lng.toFixed(7)}
-                </div>
-                <div style="font-size: 0.75rem; color: #6b7280;">
-                    <i class="fas fa-crosshairs" style="margin-right: 0.25rem;"></i>
-                    Akurasi: ±${Math.round(accuracy)} meter
-                </div>
-                <div style="font-size: 0.75rem; color: ${accuracy > 100 ? '#dc2626' : '#6b7280'}; margin-top: 0.25rem;">
-                    <i class="fas fa-clock" style="margin-right: 0.25rem;"></i>
-                    Diperbarui: ${new Date().toLocaleTimeString('id-ID')}
-                    ${accuracy > 100 ? ' · Akurasi kurang baik, tekan Refresh' : ''}
                 </div>
             </div>
         `;
