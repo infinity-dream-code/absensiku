@@ -28,8 +28,9 @@
         display: flex;
         justify-content: center;
         align-items: flex-start;
-        min-height: 80vh;
-        padding: 2rem 1rem;
+        min-height: auto;
+        padding: 0 0 1.5rem;
+        background: transparent;
     }
     /* Ensure inputs/textarea don't overflow the card */
     .form-control,
@@ -40,6 +41,11 @@
     .attendance-wrapper {
         width: 100%;
         max-width: 42rem;
+        animation: attFadeUp 0.45s ease-out;
+    }
+    @keyframes attFadeUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
     }
     .summary-card {
         background: #fff;
@@ -482,125 +488,493 @@
         }
     }
     .card-main {
-        background: white;
-        border-radius: 1rem;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        background: #fff;
+        border-radius: 1.15rem;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
         border: 1px solid #e5e7eb;
         overflow: hidden;
     }
     .card-header {
-        padding: 1.5rem;
-        border-bottom: 1px solid #f3f4f6;
+        padding: 1.25rem 1.35rem 1.15rem;
+        border-bottom: 1px solid #eef2f7;
+        background:
+            linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        position: relative;
+    }
+    .card-header::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #10b981 0%, #4f46e5 55%, #64748b 100%);
+        opacity: 0.85;
     }
     .header-content {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 1rem;
     }
-    .icon-box {
-        width: 2.5rem;
-        height: 2.5rem;
-        background: #eef2ff;
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        min-width: 0;
+    }
+    .live-clock {
+        text-align: right;
+        flex-shrink: 0;
+        padding: 0.45rem 0.7rem;
         border-radius: 0.75rem;
+        background: #0f172a;
+        color: #f8fafc;
+        min-width: 5.6rem;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .live-clock .clock-time {
+        font-variant-numeric: tabular-nums;
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1.1;
+        display: block;
+    }
+    .live-clock .clock-label {
+        font-size: 0.65rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-top: 0.15rem;
+        display: block;
+    }
+    .icon-box {
+        width: 2.65rem;
+        height: 2.65rem;
+        background: linear-gradient(145deg, #ecfdf5, #e0e7ff);
+        border-radius: 0.8rem;
         display: flex;
         align-items: center;
         justify-content: center;
+        border: 1px solid #e2e8f0;
+        flex-shrink: 0;
     }
     .card-body {
-        padding: 1.5rem;
+        padding: 1.35rem 1.35rem 1.5rem;
     }
     .form-group {
         margin-bottom: 1.25rem;
     }
     .form-label {
         display: block;
-        font-size: 0.875rem;
-        font-weight: 500;
+        font-size: 0.8125rem;
+        font-weight: 600;
         color: #374151;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.55rem;
     }
     .form-control {
         width: 100%;
-        padding: 0.625rem 1rem;
+        padding: 0.7rem 1rem;
         border: 1px solid #d1d5db;
-        border-radius: 0.5rem;
+        border-radius: 0.65rem;
         font-size: 0.875rem;
-        transition: all 0.2s;
+        transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        background: #fff;
     }
     .form-control:focus {
         outline: none;
-        border-color: #6366f1;
-        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        background: #fff;
     }
     .form-textarea {
         width: 100%;
-        padding: 0.625rem 1rem;
+        padding: 0.7rem 1rem;
         border: 1px solid #d1d5db;
-        border-radius: 0.5rem;
+        border-radius: 0.65rem;
         font-size: 0.875rem;
         resize: none;
-        transition: all 0.2s;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        background: #fff;
     }
     .form-textarea:focus {
         outline: none;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    .work-type-select {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+        width: 0;
+        height: 0;
+    }
+    .work-type-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.55rem;
+    }
+    .work-type-chip {
+        appearance: none;
+        border: 1.5px solid #e5e7eb;
+        background: #fff;
+        border-radius: 0.85rem;
+        padding: 0.85rem 0.45rem;
+        cursor: pointer;
+        text-align: center;
+        transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+        font: inherit;
+        color: #374151;
+        min-height: 4.6rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .work-type-chip:hover {
+        border-color: #a5b4fc;
+        transform: translateY(-1px);
+        background: #f8fafc;
+    }
+    .work-type-chip:active {
+        transform: scale(0.97);
+    }
+    .work-type-chip .chip-icon {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.55rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        background: #f1f5f9;
+        color: #64748b;
+        transition: background 0.18s, color 0.18s;
+    }
+    .work-type-chip .chip-code {
+        font-size: 0.9rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1;
+    }
+    .work-type-chip .chip-desc {
+        font-size: 0.65rem;
+        color: #9ca3af;
+        line-height: 1.2;
+    }
+    .work-type-chip.active {
+        border-color: #4f46e5;
+        background: linear-gradient(180deg, #eef2ff 0%, #ffffff 100%);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        color: #312e81;
+    }
+    .work-type-chip.active .chip-icon {
+        background: #4f46e5;
+        color: #fff;
+    }
+    .work-type-chip.active .chip-desc {
+        color: #6366f1;
+    }
+    .work-type-chip[data-type="WFO"].active {
+        border-color: #059669;
+        background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+        color: #065f46;
+    }
+    .work-type-chip[data-type="WFO"].active .chip-icon {
+        background: #059669;
+    }
+    .work-type-chip[data-type="WFO"].active .chip-desc {
+        color: #10b981;
+    }
+    .work-type-chip[data-type="WFH"].active {
+        border-color: #d97706;
+        background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+        color: #92400e;
+    }
+    .work-type-chip[data-type="WFH"].active .chip-icon {
+        background: #d97706;
+    }
+    .work-type-chip[data-type="WFH"].active .chip-desc {
+        color: #f59e0b;
+    }
+    .image-pick-btn {
+        background: #fff;
+        color: #374151;
+        padding: 0.7rem 1rem;
+        border: 1.5px dashed #cbd5e1;
+        border-radius: 0.75rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.875rem;
+        font-weight: 560;
+        width: 100%;
+        justify-content: center;
+        transition: border-color 0.18s, background 0.18s, color 0.18s;
+    }
+    .image-pick-btn:hover {
         border-color: #6366f1;
-        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        border-style: solid;
+        background: #f8fafc;
+        color: #4338ca;
+    }
+    .location-panel {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.85rem;
+        overflow: hidden;
+    }
+    .location-panel #locationMap {
+        height: 220px;
+        width: 100%;
+        border-bottom: 1px solid #e5e7eb;
+        border-radius: 0;
+    }
+    .location-panel-info {
+        padding: 0.85rem 1rem;
+        background: #f8fafc;
+    }
+    .refresh-loc-btn {
+        padding: 6px 11px;
+        background: #fff;
+        color: #4f46e5;
+        border: 1px solid #c7d2fe;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 650;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.15s;
+    }
+    .refresh-loc-btn:hover:not(:disabled) {
+        background: #eef2ff;
+    }
+    .refresh-loc-btn:active:not(:disabled) {
+        transform: rotate(-20deg) scale(0.96);
     }
     .btn-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 0.75rem;
-        margin-top: 1.5rem;
+        margin-top: 1.35rem;
     }
     .btn {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        padding: 0.875rem 1rem;
-        border-radius: 0.5rem;
-        font-weight: 500;
-        font-size: 0.875rem;
+        padding: 0.95rem 1rem;
+        border-radius: 0.8rem;
+        font-weight: 650;
+        font-size: 0.9rem;
         cursor: pointer;
         border: none;
-        transition: all 0.2s;
+        transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, filter 0.2s;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active:not(:disabled) {
+        transform: scale(0.97);
     }
     .btn-success {
-        background: #10b981;
+        background: linear-gradient(180deg, #34d399 0%, #059669 100%);
         color: white;
+        box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
     }
     .btn-success:hover:not(:disabled) {
-        background: #059669;
+        filter: brightness(1.03);
+        box-shadow: 0 10px 22px rgba(16, 185, 129, 0.34);
     }
     .btn-danger {
-        background: #f43f5e;
-        color: white;
+        background: #fff;
+        color: #be123c;
+        border: 1.5px solid #fecdd3;
+        box-shadow: none;
     }
     .btn-danger:hover:not(:disabled) {
-        background: #e11d48;
+        background: #fff1f2;
+        border-color: #fb7185;
     }
     .btn:disabled {
-        opacity: 0.5;
+        opacity: 0.45;
         cursor: not-allowed;
+        box-shadow: none;
+        filter: grayscale(0.2);
     }
     .status-card {
-        background: white;
-        border-radius: 1rem;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        background: #fff;
+        border-radius: 1.15rem;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
         border: 1px solid #e5e7eb;
-        padding: 1.5rem;
-        margin-top: 1.25rem;
+        padding: 1.25rem 1.35rem 1.35rem;
+        margin-top: 1rem;
+        animation: attFadeUp 0.5s ease-out 0.05s both;
+    }
+    .status-card-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.95rem;
+    }
+    .status-card-title h6 {
+        font-size: 1rem;
+        font-weight: 650;
+        color: #111827;
+        margin: 0;
+    }
+    .status-pill {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        padding: 0.28rem 0.55rem;
+        border-radius: 999px;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+    .status-pill.done {
+        background: #f1f5f9;
+        color: #475569;
+        border-color: #e2e8f0;
     }
     .status-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-        margin-top: 1rem;
+        gap: 0.7rem;
     }
     .status-item {
-        background: #f9fafb;
-        border-radius: 0.75rem;
-        padding: 1rem;
+        background: #f8fafc;
+        border: 1px solid #eef2f7;
+        border-radius: 0.9rem;
+        padding: 0.95rem 1rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .status-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: #cbd5e1;
+    }
+    .status-item.has-value::before {
+        background: #10b981;
+    }
+    .status-item.checkout.has-value::before {
+        background: #f43f5e;
+    }
+    .status-item .status-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #6b7280;
+        margin: 0 0 0.3rem;
+    }
+    .status-item .status-time {
+        font-size: 1.35rem;
+        font-weight: 750;
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+    }
+    .log-timeline {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #eef2f7;
+    }
+    .log-timeline > p {
+        font-size: 0.72rem;
+        font-weight: 650;
+        color: #6b7280;
+        margin: 0 0 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .log-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        position: relative;
+        padding-left: 0.15rem;
+    }
+    .log-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.55rem 0.35rem;
+        position: relative;
+    }
+    .log-dot {
+        width: 0.7rem;
+        height: 0.7rem;
+        border-radius: 999px;
+        background: #4f46e5;
+        border: 2px solid #fff;
+        box-shadow: 0 0 0 2px #c7d2fe;
+        margin-top: 0.28rem;
+        flex-shrink: 0;
+        z-index: 1;
+    }
+    .log-row[data-status="WFO"] .log-dot {
+        background: #059669;
+        box-shadow: 0 0 0 2px #a7f3d0;
+    }
+    .log-row[data-status="WFH"] .log-dot {
+        background: #d97706;
+        box-shadow: 0 0 0 2px #fde68a;
+    }
+    .log-row:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        left: 0.62rem;
+        top: 1.15rem;
+        bottom: -0.15rem;
+        width: 2px;
+        background: #e5e7eb;
+    }
+    .log-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        background: #f8fafc;
+        border: 1px solid #eef2f7;
+        border-radius: 0.65rem;
+        padding: 0.55rem 0.7rem;
+        transition: background 0.15s, border-color 0.15s;
+    }
+    .log-row:hover .log-body {
+        background: #fff;
+        border-color: #e2e8f0;
+    }
+    .log-body .log-type {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+    .log-body .log-time {
+        font-size: 0.78rem;
+        color: #6b7280;
+        font-variant-numeric: tabular-nums;
+        margin-left: 0.4rem;
+    }
+    @media (max-width: 420px) {
+        .work-type-chip .chip-desc { display: none; }
+        .work-type-chip { min-height: 3.8rem; padding: 0.7rem 0.35rem; }
+        .live-clock { min-width: 4.8rem; padding: 0.4rem 0.55rem; }
+        .live-clock .clock-time { font-size: 1rem; }
     }
     .preview-image {
         max-width: 100%;
@@ -978,17 +1352,28 @@
 @section('content')
 <div class="attendance-container">
     <div class="attendance-wrapper">
+        @php
+            $selectedWorkType = old('work_type', $attendance->work_type ?? '');
+            $hasCheckedIn = isset($attendance) && $attendance->check_in;
+            $hasCheckedOut = isset($attendance) && $attendance->check_out;
+        @endphp
         <div class="card-main">
             <div class="card-header">
                 <div class="header-content">
-                    <div class="icon-box">
-                        <i class="fas fa-calendar-day" style="color: #6366f1;"></i>
+                    <div class="header-left">
+                        <div class="icon-box">
+                            <i class="fas fa-fingerprint" style="color: #4f46e5;"></i>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 1.2rem; font-weight: 700; color: #0f172a; margin: 0; letter-spacing: -0.01em;">Absensi Hari Ini</h3>
+                            <p style="font-size: 0.8125rem; color: #64748b; margin: 0.2rem 0 0 0;">
+                                {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 style="font-size: 1.25rem; font-weight: 600; color: #111827; margin: 0;">Absensi Hari Ini</h3>
-                        <p style="font-size: 0.875rem; color: #6b7280; margin: 0.25rem 0 0 0;">
-                            {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
-                        </p>
+                    <div class="live-clock" aria-live="polite">
+                        <span class="clock-time" id="liveClockTime">--:--:--</span>
+                        <span class="clock-label">WIB</span>
                     </div>
                 </div>
             </div>
@@ -996,13 +1381,30 @@
             <div class="card-body">
                 <form id="attendanceForm">
                     <div class="form-group">
-                        <label for="work_type" class="form-label">Jenis Kerja</label>
-                        <select class="form-control" id="work_type" name="work_type" required>
+                        <label class="form-label">Jenis Kerja</label>
+                        <select class="work-type-select" id="work_type" name="work_type" required>
                             <option value="">Pilih jenis kerja</option>
-                            <option value="WFA" {{ old('work_type', $attendance->work_type ?? '') == 'WFA' ? 'selected' : '' }}>WFA (Work From Anywhere)</option>
-                            <option value="WFO" {{ old('work_type', $attendance->work_type ?? '') == 'WFO' ? 'selected' : '' }}>WFO (Work From Office)</option>
-                            <option value="WFH" {{ old('work_type', $attendance->work_type ?? '') == 'WFH' ? 'selected' : '' }}>WFH (Work From Home)</option>
+                            <option value="WFA" {{ $selectedWorkType == 'WFA' ? 'selected' : '' }}>WFA (Work From Anywhere)</option>
+                            <option value="WFO" {{ $selectedWorkType == 'WFO' ? 'selected' : '' }}>WFO (Work From Office)</option>
+                            <option value="WFH" {{ $selectedWorkType == 'WFH' ? 'selected' : '' }}>WFH (Work From Home)</option>
                         </select>
+                        <div class="work-type-grid" role="group" aria-label="Pilih jenis kerja">
+                            <button type="button" class="work-type-chip {{ $selectedWorkType == 'WFA' ? 'active' : '' }}" data-type="WFA" aria-pressed="{{ $selectedWorkType == 'WFA' ? 'true' : 'false' }}">
+                                <span class="chip-icon"><i class="fas fa-globe"></i></span>
+                                <span class="chip-code">WFA</span>
+                                <span class="chip-desc">Anywhere</span>
+                            </button>
+                            <button type="button" class="work-type-chip {{ $selectedWorkType == 'WFO' ? 'active' : '' }}" data-type="WFO" aria-pressed="{{ $selectedWorkType == 'WFO' ? 'true' : 'false' }}">
+                                <span class="chip-icon"><i class="fas fa-building"></i></span>
+                                <span class="chip-code">WFO</span>
+                                <span class="chip-desc">Office</span>
+                            </button>
+                            <button type="button" class="work-type-chip {{ $selectedWorkType == 'WFH' ? 'active' : '' }}" data-type="WFH" aria-pressed="{{ $selectedWorkType == 'WFH' ? 'true' : 'false' }}">
+                                <span class="chip-icon"><i class="fas fa-home"></i></span>
+                                <span class="chip-code">WFH</span>
+                                <span class="chip-desc">Home</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="form-group">
@@ -1013,30 +1415,32 @@
                     <div class="form-group">
                         <label for="image" class="form-label">Gambar (Opsional)</label>
                         <input type="file" class="form-control" id="image" name="image" accept="image/*" style="cursor: pointer; display: none;">
-                        <button type="button" id="imageSelectBtn" class="btn" style="background: #6366f1; color: white; padding: 0.625rem 1rem; border: none; border-radius: 0.5rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; width: 100%; justify-content: center;">
-                            <i class="fas fa-image"></i>
-                            <span>Pilih Gambar</span>
+                        <button type="button" id="imageSelectBtn" class="image-pick-btn">
+                            <i class="fas fa-camera"></i>
+                            <span>Ambil / pilih gambar</span>
                         </button>
-                        <p class="text-small">Format: JPG, PNG, GIF (Max: 5MB)</p>
+                        <p class="text-small">JPG, PNG, GIF · maks 5MB</p>
                         <div id="imagePreview"></div>
                     </div>
 
                     <div class="form-group" id="locationGroup" style="display: none;">
                         <label class="form-label" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
                             <span>
-                                <i class="fas fa-map-marker-alt" style="margin-right: 8px; color: #6366f1;"></i>Lokasi Saat Ini
+                                <i class="fas fa-map-marker-alt" style="margin-right: 6px; color: #4f46e5;"></i>Lokasi Saat Ini
                             </span>
-                            <button type="button" id="refreshLocationBtn" style="padding: 6px 10px; background: #6366f1; color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <button type="button" id="refreshLocationBtn" class="refresh-loc-btn">
                                 <i class="fas fa-sync-alt"></i>
                                 <span>Refresh</span>
                             </button>
                         </label>
-                        <div id="locationMap" style="height: 220px; width: 100%; border-radius: 0.5rem; margin-bottom: 0.75rem; border: 1px solid #e5e7eb;"></div>
-                        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 0.75rem;">
-                            <div id="locationInfo" style="font-size: 0.875rem; color: #374151;">
-                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-                                    <i class="fas fa-spinner fa-spin" style="color: #6366f1;"></i>
-                                    <span>Mengambil lokasi...</span>
+                        <div class="location-panel">
+                            <div id="locationMap"></div>
+                            <div class="location-panel-info">
+                                <div id="locationInfo" style="font-size: 0.875rem; color: #374151;">
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <i class="fas fa-spinner fa-spin" style="color: #4f46e5;"></i>
+                                        <span>Mengambil lokasi...</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1067,44 +1471,54 @@
 
         @if(isset($attendance))
         <div class="status-card">
-            <h6 style="font-size: 1rem; font-weight: 600; color: #111827; margin: 0 0 1rem 0;">Status Absensi</h6>
+            <div class="status-card-title">
+                <h6>Status Absensi</h6>
+                @if($hasCheckedOut)
+                    <span class="status-pill done">Selesai</span>
+                @elseif($hasCheckedIn)
+                    <span class="status-pill">Sudah check-in</span>
+                @endif
+            </div>
             <div class="status-grid">
-                <div class="status-item">
-                    <p style="font-size: 0.75rem; font-weight: 500; color: #6b7280; margin: 0 0 0.25rem 0;">Check-In</p>
-                    <p style="font-size: 1.25rem; font-weight: 600; margin: 0;">
+                <div class="status-item {{ $attendance->check_in ? 'has-value' : '' }}">
+                    <p class="status-label">Check-In</p>
+                    <p class="status-time">
                         @if($attendance->check_in)
-                            <span style="color: #10b981;">{{ \Carbon\Carbon::parse($attendance->check_in)->setTimezone('Asia/Jakarta')->format('H:i:s') }}</span>
+                            <span style="color: #059669;">{{ \Carbon\Carbon::parse($attendance->check_in)->setTimezone('Asia/Jakarta')->format('H:i:s') }}</span>
                         @else
-                            <span style="color: #9ca3af;">-</span>
+                            <span style="color: #cbd5e1;">--:--:--</span>
                         @endif
                     </p>
                 </div>
-                <div class="status-item">
-                    <p style="font-size: 0.75rem; font-weight: 500; color: #6b7280; margin: 0 0 0.25rem 0;">Check-Out</p>
-                    <p style="font-size: 1.25rem; font-weight: 600; margin: 0;">
+                <div class="status-item checkout {{ $attendance->check_out ? 'has-value' : '' }}">
+                    <p class="status-label">Check-Out</p>
+                    <p class="status-time">
                         @if($attendance->check_out)
-                            <span style="color: #10b981;">{{ \Carbon\Carbon::parse($attendance->check_out)->setTimezone('Asia/Jakarta')->format('H:i:s') }}</span>
+                            <span style="color: #e11d48;">{{ \Carbon\Carbon::parse($attendance->check_out)->setTimezone('Asia/Jakarta')->format('H:i:s') }}</span>
                         @else
-                            <span style="color: #9ca3af;">-</span>
+                            <span style="color: #cbd5e1;">--:--:--</span>
                         @endif
                     </p>
                 </div>
             </div>
             @if($attendance->logs && $attendance->logs->count() > 0)
-            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
-                <p style="font-size: 0.75rem; font-weight: 500; color: #6b7280; margin: 0 0 0.5rem 0;">Riwayat Check-In</p>
-                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div class="log-timeline">
+                <p>Riwayat Check-In</p>
+                <div class="log-list">
                     @foreach($attendance->logs->sortBy('check_in_time') as $log)
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; background: #f9fafb; border-radius: 0.375rem;">
-                        <div>
-                            <span style="font-size: 0.875rem; font-weight: 600; color: #374151;">{{ $log->status }}</span>
-                            <span style="font-size: 0.75rem; color: #6b7280; margin-left: 0.5rem;">{{ \Carbon\Carbon::parse($log->check_in_time)->setTimezone('Asia/Jakarta')->format('H:i:s') }}</span>
+                    <div class="log-row" data-status="{{ $log->status }}">
+                        <span class="log-dot" aria-hidden="true"></span>
+                        <div class="log-body">
+                            <div>
+                                <span class="log-type">{{ $log->status }}</span>
+                                <span class="log-time">{{ \Carbon\Carbon::parse($log->check_in_time)->setTimezone('Asia/Jakarta')->format('H:i:s') }}</span>
+                            </div>
+                            @if($log->notes)
+                            <span style="font-size: 0.75rem; color: #94a3b8;" title="{{ $log->notes }}">
+                                <i class="fas fa-sticky-note"></i>
+                            </span>
+                            @endif
                         </div>
-                        @if($log->notes)
-                        <span style="font-size: 0.75rem; color: #6b7280;" title="{{ $log->notes }}">
-                            <i class="fas fa-sticky-note"></i>
-                        </span>
-                        @endif
                     </div>
                     @endforeach
                 </div>
@@ -1707,16 +2121,58 @@
         }, 100);
     }
 
-    // Event listener untuk work type dropdown - selalu tampilkan lokasi untuk semua work type
-    document.getElementById('work_type').addEventListener('change', function() {
+    // Live clock WIB
+    const clockFormatter = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    });
+    function tickLiveClock() {
+        const el = document.getElementById('liveClockTime');
+        if (!el) return;
+        el.textContent = clockFormatter.format(new Date());
+    }
+    tickLiveClock();
+    setInterval(tickLiveClock, 1000);
+
+    // Work type chips -> hidden select
+    const workTypeSelect = document.getElementById('work_type');
+    const workTypeChips = document.querySelectorAll('.work-type-chip');
+
+    function setWorkType(type, { silent } = { silent: false }) {
+        workTypeSelect.value = type || '';
+        workTypeChips.forEach((chip) => {
+            const active = chip.dataset.type === type;
+            chip.classList.toggle('active', active);
+            chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (!silent) {
+            workTypeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    workTypeChips.forEach((chip) => {
+        chip.addEventListener('click', function () {
+            setWorkType(this.dataset.type);
+        });
+    });
+
+    // Event listener untuk work type - selalu tampilkan lokasi untuk semua work type
+    workTypeSelect.addEventListener('change', function() {
         document.getElementById('locationGroup').style.display = 'block';
         if (!currentLatitude || !currentLongitude) {
             requestLocationAndDisplay();
         }
     });
 
-    // On load: langsung minta lokasi baru
+    // On load: sync chip + minta lokasi
     document.addEventListener('DOMContentLoaded', function() {
+        if (workTypeSelect.value) {
+            setWorkType(workTypeSelect.value, { silent: true });
+            document.getElementById('locationGroup').style.display = 'block';
+        }
         requestLocationAndDisplay();
     });
 
@@ -1960,7 +2416,7 @@
         // Selalu ambil lokasi baru saat check-in (jangan pakai cache kos/lokasi lama)
         Swal.fire({
             title: 'Mengambil Lokasi Terbaru',
-            html: '<div style="text-align: center; padding: 12px 0;"><div class="swal2-loader" style="margin: 0 auto 12px;"></div><p style="margin-top: 8px; color: #6b7280; font-size: 14px; margin-bottom: 0;">Meminta GPS baru, bukan lokasi tersimpan</p></div>',
+            html: '<div style="text-align: center; padding: 12px 0;"><div class="swal2-loader" style="margin: 0 auto;"></div></div>',
             allowOutsideClick: false,
             allowEscapeKey: false,
             showConfirmButton: false,
