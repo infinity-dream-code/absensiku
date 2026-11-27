@@ -167,7 +167,7 @@
                     finish();
                 },
                 function () { finish(); },
-                { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
             );
         });
     }

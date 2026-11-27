@@ -365,13 +365,49 @@
                 reject({ message: 'Browser tidak mendukung geolocation.' });
                 return;
             }
-            navigator.geolocation.getCurrentPosition(
-                function (pos) { resolve(pos); },
-                function (err) {
-                    reject({ message: err && err.message ? err.message : 'Gagal mengambil lokasi.' });
-                },
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-            );
+
+            var options = { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 };
+            var best = null;
+            var settled = false;
+            var watchId = null;
+            var startedAt = Date.now();
+
+            function finish(pos) {
+                if (settled) return;
+                settled = true;
+                if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+                resolve(pos);
+            }
+
+            function fail(err) {
+                if (settled) return;
+                if (best) {
+                    finish(best);
+                    return;
+                }
+                settled = true;
+                if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+                reject({ message: (err && err.message) ? err.message : 'Gagal mengambil lokasi.' });
+            }
+
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                best = pos;
+                if (pos.coords.accuracy && pos.coords.accuracy <= 40) {
+                    finish(pos);
+                    return;
+                }
+                watchId = navigator.geolocation.watchPosition(function (next) {
+                    if (!best || next.coords.accuracy <= best.coords.accuracy) best = next;
+                    if (best.coords.accuracy <= 35 || Date.now() - startedAt > 8000) finish(best);
+                }, function () { if (best) finish(best); }, options);
+                setTimeout(function () { if (best) finish(best); else fail({ message: 'Waktu permintaan lokasi habis.' }); }, 10000);
+            }, function (err) {
+                watchId = navigator.geolocation.watchPosition(function (pos) {
+                    best = pos;
+                    finish(best);
+                }, fail, options);
+                setTimeout(function () { if (!settled) fail(err); }, 12000);
+            }, options);
         });
     }
 

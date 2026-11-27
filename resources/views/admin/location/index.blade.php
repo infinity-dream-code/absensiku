@@ -551,6 +551,10 @@
                 }
             }, function(error) {
                 alert('Tidak dapat mendapatkan lokasi saat ini. Pastikan izin lokasi sudah diberikan.');
+            }, {
+                enableHighAccuracy: true,
+                timeout: 20000,
+                maximumAge: 0
             });
         } else {
             alert('Browser Anda tidak mendukung geolocation.');

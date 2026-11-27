@@ -1430,6 +1430,8 @@
 <script>
     // Global variables untuk menyimpan lokasi
     let currentLatitude = null;
+    let locationWatchId = null;
+    let locationFetchedAt = null;
     let currentLongitude = null;
     let currentLocationName = null;
     let currentAccuracy = null;
@@ -1446,60 +1448,145 @@
         `;
     }
 
-    // Generic fungsi ambil lokasi, return Promise
-    function fetchLocation(highAccuracy = false) {
+    function stopLocationWatch() {
+        if (locationWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(locationWatchId);
+            locationWatchId = null;
+        }
+    }
+
+    function geoErrorMessage(error) {
+        let errorMessage = 'Tidak dapat mendapatkan lokasi.';
+        if (error && error.code === error.PERMISSION_DENIED) {
+            errorMessage = 'Akses lokasi ditolak. Mohon izinkan akses lokasi.';
+        } else if (error && error.code === error.POSITION_UNAVAILABLE) {
+            errorMessage = 'Informasi lokasi tidak tersedia.';
+        } else if (error && error.code === error.TIMEOUT) {
+            errorMessage = 'Waktu permintaan lokasi habis.';
+        }
+        return errorMessage;
+    }
+
+    // Selalu ambil lokasi baru (maximumAge: 0). Pakai watch sebentar agar GPS sempat refine.
+    function fetchLocation(forceFresh = true) {
         return new Promise((resolve, reject) => {
             if (!navigator.geolocation) {
                 return reject({ message: 'Browser tidak mendukung geolocation.' });
             }
 
-            navigator.geolocation.getCurrentPosition(
-                position => {
-                    resolve(position);
-                },
-                error => {
-                    let errorMessage = 'Tidak dapat mendapatkan lokasi.';
-                    if (error.code === error.PERMISSION_DENIED) {
-                        errorMessage = 'Akses lokasi ditolak. Mohon izinkan akses lokasi.';
-                    } else if (error.code === error.POSITION_UNAVAILABLE) {
-                        errorMessage = 'Informasi lokasi tidak tersedia.';
-                    } else if (error.code === error.TIMEOUT) {
-                        errorMessage = 'Waktu permintaan lokasi habis.';
-                    }
-                    reject({ message: errorMessage, code: error.code });
-                },
-                {
-                    enableHighAccuracy: highAccuracy,
-                    timeout: highAccuracy ? 12000 : 8000,
-                    maximumAge: highAccuracy ? 0 : 300000
+            stopLocationWatch();
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 20000,
+                maximumAge: 0
+            };
+
+            let best = null;
+            let settled = false;
+            const startedAt = Date.now();
+
+            function finish(position) {
+                if (settled) return;
+                settled = true;
+                stopLocationWatch();
+                resolve(position);
+            }
+
+            function fail(error) {
+                if (settled) return;
+                if (best) {
+                    finish(best);
+                    return;
                 }
+                settled = true;
+                stopLocationWatch();
+                reject({ message: geoErrorMessage(error), code: error && error.code });
+            }
+
+            // Ambil sekali dulu (tanpa cache), lalu refine via watch
+            navigator.geolocation.getCurrentPosition(
+                function (position) {
+                    best = position;
+                    if (!forceFresh || (position.coords.accuracy && position.coords.accuracy <= 40)) {
+                        finish(position);
+                        return;
+                    }
+
+                    locationWatchId = navigator.geolocation.watchPosition(
+                        function (next) {
+                            if (!best || next.coords.accuracy <= best.coords.accuracy) {
+                                best = next;
+                            }
+                            if (best.coords.accuracy <= 35 || Date.now() - startedAt > 8000) {
+                                finish(best);
+                            }
+                        },
+                        function () {
+                            if (best) finish(best);
+                        },
+                        options
+                    );
+
+                    setTimeout(function () {
+                        if (best) finish(best);
+                        else fail({ code: 3 });
+                    }, 10000);
+                },
+                function (error) {
+                    // Fallback: watch saja jika getCurrentPosition gagal
+                    locationWatchId = navigator.geolocation.watchPosition(
+                        function (position) {
+                            best = position;
+                            finish(best);
+                        },
+                        fail,
+                        options
+                    );
+                    setTimeout(function () {
+                        if (!settled) fail(error);
+                    }, 12000);
+                },
+                options
             );
         });
     }
 
-    // Ambil dan tampilkan lokasi (untuk semua jenis kerja)
-    function requestLocationAndDisplay(highAccuracy = false) {
-        showLocationGroup();
-        fetchLocation(highAccuracy)
-            .then(position => {
-                currentLatitude = position.coords.latitude;
-                currentLongitude = position.coords.longitude;
-                currentAccuracy = position.coords.accuracy;
+    function applyPosition(position) {
+        currentLatitude = position.coords.latitude;
+        currentLongitude = position.coords.longitude;
+        currentAccuracy = position.coords.accuracy;
+        locationFetchedAt = Date.now();
 
-                return getLocationName(currentLatitude, currentLongitude)
-                    .then(locationName => {
-                        currentLocationName = locationName;
-                        displayLocationWithMap(currentLatitude, currentLongitude, currentLocationName, currentAccuracy);
-                    })
-                    .catch(() => {
-                        displayLocationWithMap(currentLatitude, currentLongitude, null, currentAccuracy);
-                    });
+        return getLocationName(currentLatitude, currentLongitude)
+            .then(locationName => {
+                currentLocationName = locationName;
+                displayLocationWithMap(currentLatitude, currentLongitude, currentLocationName, currentAccuracy);
             })
+            .catch(() => {
+                displayLocationWithMap(currentLatitude, currentLongitude, null, currentAccuracy);
+            });
+    }
+
+    // Ambil dan tampilkan lokasi (untuk semua jenis kerja)
+    function requestLocationAndDisplay() {
+        showLocationGroup();
+        currentLatitude = null;
+        currentLongitude = null;
+        currentAccuracy = null;
+        currentLocationName = null;
+        locationFetchedAt = null;
+
+        fetchLocation(true)
+            .then(position => applyPosition(position))
             .catch(err => {
                 document.getElementById('locationInfo').innerHTML = `
                     <div style="color: #dc2626; font-size: 0.875rem;">
                         <i class="fas fa-exclamation-circle" style="margin-right: 0.5rem;"></i>
                         ${err.message || 'Gagal mendapatkan lokasi.'}
+                    </div>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: #6b7280;">
+                        Coba tekan tombol Refresh, atau nyalakan GPS lalu coba lagi.
                     </div>
                 `;
             });
@@ -1543,6 +1630,11 @@
                 <div style="font-size: 0.75rem; color: #6b7280;">
                     <i class="fas fa-crosshairs" style="margin-right: 0.25rem;"></i>
                     Akurasi: ±${Math.round(accuracy)} meter
+                </div>
+                <div style="font-size: 0.75rem; color: ${accuracy > 100 ? '#dc2626' : '#6b7280'}; margin-top: 0.25rem;">
+                    <i class="fas fa-clock" style="margin-right: 0.25rem;"></i>
+                    Diperbarui: ${new Date().toLocaleTimeString('id-ID')}
+                    ${accuracy > 100 ? ' · Akurasi kurang baik, tekan Refresh' : ''}
                 </div>
             </div>
         `;
@@ -1626,18 +1718,27 @@
 
     // Event listener untuk work type dropdown - selalu tampilkan lokasi untuk semua work type
     document.getElementById('work_type').addEventListener('change', function() {
-        // Jika belum ada lokasi, request lokasi
+        document.getElementById('locationGroup').style.display = 'block';
         if (!currentLatitude || !currentLongitude) {
             requestLocationAndDisplay();
-        } else {
-            // Pastikan section terlihat untuk semua work type
-            document.getElementById('locationGroup').style.display = 'block';
         }
     });
 
-    // On load: langsung minta lokasi sekali untuk semua work type
+    // On load: langsung minta lokasi baru
     document.addEventListener('DOMContentLoaded', function() {
         requestLocationAndDisplay();
+    });
+
+    // Saat kembali ke tab / halaman dari cache, ambil ulang supaya tidak nempel lokasi lama
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            requestLocationAndDisplay();
+        }
+    });
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            requestLocationAndDisplay();
+        }
     });
 
     // Tombol refresh di atas map
@@ -1647,12 +1748,12 @@
         const originalHtml = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span> Refresh...</span>';
 
-        requestLocationAndDisplay(true);
+        requestLocationAndDisplay();
 
         setTimeout(() => {
             btn.disabled = false;
             btn.innerHTML = originalHtml;
-        }, 1500);
+        }, 2500);
     });
 
     // Image source selection functionality
@@ -1865,61 +1966,42 @@
             return;
         }
 
-        // Pastikan lokasi sudah ada; jika belum, ambil dulu (untuk semua work type)
-        if (!currentLatitude || !currentLongitude) {
-            Swal.fire({
-                title: 'Mengambil Lokasi',
-                html: '<div style="text-align: center; padding: 12px 0;"><div class="swal2-loader" style="margin: 0 auto 12px;"></div><p style="margin-top: 8px; color: #6b7280; font-size: 14px; margin-bottom: 0;">Mohon izinkan akses lokasi untuk absensi</p></div>',
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                showConfirmButton: false,
-                customClass: {
-                    popup: 'swal2-loading-popup',
-                    htmlContainer: 'swal2-loading-html'
-                }
-            });
+        // Selalu ambil lokasi baru saat check-in (jangan pakai cache kos/lokasi lama)
+        Swal.fire({
+            title: 'Mengambil Lokasi Terbaru',
+            html: '<div style="text-align: center; padding: 12px 0;"><div class="swal2-loader" style="margin: 0 auto 12px;"></div><p style="margin-top: 8px; color: #6b7280; font-size: 14px; margin-bottom: 0;">Meminta GPS baru, bukan lokasi tersimpan</p></div>',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            customClass: {
+                popup: 'swal2-loading-popup',
+                htmlContainer: 'swal2-loading-html'
+            }
+        });
 
-            fetchLocation(true)
-                .then(position => {
-                    currentLatitude = position.coords.latitude;
-                    currentLongitude = position.coords.longitude;
-                    currentAccuracy = position.coords.accuracy;
-
-                    return getLocationName(currentLatitude, currentLongitude)
-                        .then(locationName => {
-                            currentLocationName = locationName;
-                            displayLocationWithMap(currentLatitude, currentLongitude, currentLocationName, currentAccuracy);
-                        })
-                        .catch(() => {
-                            displayLocationWithMap(currentLatitude, currentLongitude, null, currentAccuracy);
-                        });
-                })
-                .then(() => {
-                    Swal.close();
-                    // Untuk semua work type, langsung submit (validasi hanya di backend untuk WFO)
-                    submitCheckIn(currentLatitude, currentLongitude, true);
-                })
-                .catch(() => {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Gagal Mengambil Lokasi',
-                        html: '<p style="margin-bottom: 12px;">Tidak dapat mendapatkan lokasi.</p><p style="font-size: 13px; color: #6b7280;">Lanjutkan check-in tanpa lokasi?</p>',
-                        showCancelButton: true,
-                        confirmButtonColor: '#6366f1',
-                        cancelButtonColor: '#6b7280',
-                        confirmButtonText: 'Ya, Lanjutkan',
-                        cancelButtonText: 'Batal',
-                        reverseButtons: true
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            submitCheckIn(null, null, true);
-                        }
-                    });
+        fetchLocation(true)
+            .then(position => applyPosition(position))
+            .then(() => {
+                Swal.close();
+                submitCheckIn(currentLatitude, currentLongitude, true);
+            })
+            .catch(() => {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Gagal Mengambil Lokasi',
+                    html: '<p style="margin-bottom: 12px;">Tidak dapat mendapatkan lokasi terbaru.</p><p style="font-size: 13px; color: #6b7280;">Nyalakan GPS / tekan Refresh, atau lanjutkan tanpa lokasi?</p>',
+                    showCancelButton: true,
+                    confirmButtonColor: '#6366f1',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: 'Ya, Lanjutkan',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        submitCheckIn(null, null, true);
+                    }
                 });
-        } else {
-            // Lokasi sudah ada, langsung submit (validasi hanya di backend untuk WFO)
-            submitCheckIn(currentLatitude, currentLongitude, true);
-        }
+            });
     });
 
     // Fungsi untuk menghitung jarak (Haversine formula)
