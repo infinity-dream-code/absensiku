@@ -68,7 +68,7 @@
         background: white;
         border-radius: 12px;
         box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        overflow: hidden;
+        overflow: visible;
     }
     .table-wrapper { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
@@ -82,12 +82,15 @@
         text-transform: uppercase;
         letter-spacing: 0.5px;
         border-bottom: 1px solid #e5e7eb;
+        white-space: nowrap;
+        background: #f9fafb;
     }
     td {
         padding: 16px;
         font-size: 14px;
         color: #374151;
         border-bottom: 1px solid #e5e7eb;
+        vertical-align: top;
     }
     tbody tr:hover { background: #f9fafb; }
     .empty-cell { text-align: center; color: #9ca3af; padding: 40px 16px; }
@@ -99,8 +102,65 @@
         border-radius: 999px;
         padding: 4px 10px;
         font-size: 13px;
+        white-space: nowrap;
     }
-    .pagination-wrap { padding: 16px 20px; }
+    .table-meta {
+        padding: 12px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        font-size: 13px;
+        color: #6b7280;
+        background: #fafafa;
+    }
+    .pagination-wrapper {
+        padding: 16px 20px;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .pagination-info {
+        font-size: 13px;
+        color: #6b7280;
+    }
+    .pagination {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .pagination-link {
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        color: #374151;
+        background: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .pagination-link:hover {
+        background: #f3f4f6;
+        border-color: #9ca3af;
+        color: #111827;
+    }
+    .pagination-link.active {
+        background: #4f46e5;
+        color: #ffffff;
+        border-color: #4f46e5;
+    }
+    .pagination-link.disabled {
+        color: #9ca3af;
+        background: #f9fafb;
+        border-color: #e5e7eb;
+        pointer-events: none;
+    }
 </style>
 @endsection
 
@@ -160,6 +220,15 @@
 </div>
 
 <div class="table-card">
+    <div class="table-meta">
+        Menampilkan
+        <strong>{{ $overtimes->firstItem() ?? 0 }}</strong>
+        –
+        <strong>{{ $overtimes->lastItem() ?? 0 }}</strong>
+        dari
+        <strong>{{ $overtimes->total() }}</strong>
+        data
+    </div>
     <div class="table-wrapper">
         <table>
             <thead>
@@ -178,17 +247,17 @@
             <tbody>
                 @forelse($overtimes as $item)
                     <tr>
-                        <td>{{ $item->overtime_date->locale('id')->isoFormat('D MMM YYYY') }}</td>
-                        <td>{{ $item->overtime_date->locale('id')->isoFormat('dddd') }}</td>
-                        <td style="font-weight:600;">{{ $item->user->nip ?: '-' }}</td>
-                        <td>{{ $item->user->name }}</td>
+                        <td>{{ $item->overtime_date?->locale('id')->isoFormat('D MMM YYYY') ?? '-' }}</td>
+                        <td>{{ $item->overtime_date?->locale('id')->isoFormat('dddd') ?? '-' }}</td>
+                        <td style="font-weight:600;">{{ $item->user->nip ?? '-' }}</td>
+                        <td>{{ $item->user->name ?? 'User tidak ditemukan' }}</td>
                         <td>{{ $item->work_type ?: '-' }}</td>
                         <td>{{ $item->scheduleTypeLabel() }}</td>
                         <td>
                             <span class="badge-time">
-                                {{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}
+                                {{ $item->start_time ? \Carbon\Carbon::parse($item->start_time)->format('H:i') : '--:--' }}
                                 –
-                                {{ \Carbon\Carbon::parse($item->end_time)->format('H:i') }}
+                                {{ $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('H:i') : '--:--' }}
                             </span>
                         </td>
                         <td>{{ $item->durationLabel() }}</td>
@@ -203,8 +272,34 @@
         </table>
     </div>
     @if($overtimes->hasPages())
-        <div class="pagination-wrap">
-            {{ $overtimes->links() }}
+        <div class="pagination-wrapper">
+            <div class="pagination-info">
+                Halaman {{ $overtimes->currentPage() }} dari {{ $overtimes->lastPage() }}
+            </div>
+            <div class="pagination">
+                @if($overtimes->onFirstPage())
+                    <span class="pagination-link disabled"><i class="fas fa-chevron-left"></i></span>
+                @else
+                    <a class="pagination-link" href="{{ $overtimes->previousPageUrl() }}"><i class="fas fa-chevron-left"></i></a>
+                @endif
+
+                @php
+                    $start = max(1, $overtimes->currentPage() - 2);
+                    $end = min($overtimes->lastPage(), $overtimes->currentPage() + 2);
+                @endphp
+
+                @for($page = $start; $page <= $end; $page++)
+                    <a href="{{ $overtimes->url($page) }}" class="pagination-link {{ $page === $overtimes->currentPage() ? 'active' : '' }}">
+                        {{ $page }}
+                    </a>
+                @endfor
+
+                @if($overtimes->hasMorePages())
+                    <a class="pagination-link" href="{{ $overtimes->nextPageUrl() }}"><i class="fas fa-chevron-right"></i></a>
+                @else
+                    <span class="pagination-link disabled"><i class="fas fa-chevron-right"></i></span>
+                @endif
+            </div>
         </div>
     @endif
 </div>
