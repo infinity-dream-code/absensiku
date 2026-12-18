@@ -154,7 +154,10 @@
                    name="nik" 
                    value="{{ old('nik', $employee->nik) }}"
                    class="form-input @error('nik') error @enderror"
+                   maxlength="16"
+                   inputmode="numeric"
                    required>
+            <p id="nikBirthPreview" style="margin:8px 0 0; font-size:13px; color:#047857; display:none;"></p>
             @error('nik')
                 <p class="error-message">{{ $message }}</p>
             @enderror
@@ -217,4 +220,46 @@
         </div>
     </form>
 </div>
+
+<script>
+(function () {
+    var months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    var input = document.getElementById('nik');
+    var preview = document.getElementById('nikBirthPreview');
+    if (!input || !preview) return;
+
+    function parseBirthFromNik(nik) {
+        nik = String(nik || '').replace(/\D/g, '');
+        if (nik.length < 12) return null;
+        var day = parseInt(nik.substr(6, 2), 10);
+        var month = parseInt(nik.substr(8, 2), 10);
+        var yearShort = parseInt(nik.substr(10, 2), 10);
+        if (day > 40) day -= 40;
+        if (day < 1 || day > 31 || month < 1 || month > 12) return null;
+        var currentShort = parseInt(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta', year: '2-digit' }), 10);
+        var year = yearShort > currentShort ? 1900 + yearShort : 2000 + yearShort;
+        var date = new Date(year, month - 1, day);
+        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+        var today = new Date();
+        var age = today.getFullYear() - year;
+        var m = today.getMonth() - (month - 1);
+        if (m < 0 || (m === 0 && today.getDate() < day)) age--;
+        return day + ' ' + months[month - 1] + ' ' + year + ' (' + age + ' tahun)';
+    }
+
+    function updatePreview() {
+        var label = parseBirthFromNik(input.value);
+        if (label) {
+            preview.style.display = 'block';
+            preview.innerHTML = '<i class="fas fa-cake-candles" style="margin-right:6px;"></i>Tanggal lahir: <strong>' + label + '</strong>';
+        } else {
+            preview.style.display = 'none';
+            preview.textContent = '';
+        }
+    }
+
+    input.addEventListener('input', updatePreview);
+    updatePreview();
+})();
+</script>
 @endsection

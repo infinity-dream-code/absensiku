@@ -320,6 +320,7 @@
                 <tr>
                     <th>NIK</th>
                     <th>Nama</th>
+                    <th>Tanggal Lahir</th>
                     <th>Role KPI</th>
                     <th>Penilai</th>
                     <th>Jenis</th>
@@ -331,6 +332,9 @@
                 <tr class="table-row">
                     <td style="font-weight: 600;">{{ $employee->nik }}</td>
                     <td>{{ $employee->name }}</td>
+                    <td style="white-space: nowrap; color: #374151; font-size: 13px;">
+                        {{ $employee->birth_date_from_nik_label }}
+                    </td>
                     <td>{{ $employee->kpiRole->role ?? '-' }}</td>
                     <td>
                         @if($employee->is_penilai)
@@ -375,7 +379,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="empty-state-cell">
+                    <td colspan="7" class="empty-state-cell">
                         Tidak ada data karyawan
                     </td>
                 </tr>
